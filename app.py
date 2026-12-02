@@ -122,7 +122,12 @@ class Companion(tk.Tk):
         return frame
 
     def show(self, name):
-        self.pages[name].tkraise()
+        for key, page in self.pages.items():
+            if key == name:
+                page.grid()
+                page.tkraise()
+            else:
+                page.grid_remove()
 
     def label(self, parent, text, *, heading=False, muted=False, bg=BG, wrap=650):
         return tk.Label(parent, text=text, font=self.heading_font if heading else self.body_font,
@@ -164,7 +169,8 @@ class Companion(tk.Tk):
         self.label(card, 'This is not a malware scan or a guarantee that the computer is safe.', muted=True, bg=WHITE).pack(fill='x')
         grid = tk.Frame(inner, bg=BG)
         grid.pack(fill='x', pady=(0, 10))
-        grid.grid_columnconfigure((0, 1), weight=1, uniform='actions')
+        for column in (0, 1):
+            grid.grid_columnconfigure(column, weight=1, uniform='actions')
         actions = [
             ('Is this a scam?', 'Check a suspicious email, text or message.', lambda: self.open_scan(False)),
             ('Check a website', 'Look for warning signs in a pasted link.', lambda: self.open_scan(True)),
