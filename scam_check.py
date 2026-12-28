@@ -23,6 +23,13 @@ RULES = (
 def inspect_message(message: str) -> list[str]:
     normalized = " ".join(message.casefold().split())
     warnings = [note for pattern, note in RULES if re.search(pattern, normalized, re.I)]
+    billing = re.search(r'\b(?:invoices?|subscription|(?:auto[ -]?)?renew(?:ed|al|ing|s)?|charged|payment received|order confirmation|receipt)\b', normalized)
+    if billing and re.search(r'\b(?:call|dial|cancel|dispute|unauthori[sz]ed|did not|not you|refund|helpline|contact support)\b', normalized):
+        warnings.insert(0, 'Unexpected bill or renewal? Do not call the number in it. Open your usual account app and check your bank statement directly.')
+    if billing and re.search(r'\b(?:new|changed?|updated?|different|revised)\s+(?:payment|wire|bank|routing|account)\b', normalized):
+        warnings.insert(0, 'Payment details may have changed. Call the supplier using a number you already had before paying.')
+    if re.search(r'\b(?:qr[ -]?code|scan (?:this|the) code)\b', normalized):
+        warnings.append('A QR code can hide a website. Use Check a QR code to inspect a screenshot without opening it.')
     for raw in re.findall(r'(?i)https?://[^\s<>"\']+', message):
         try:
             url = urlsplit(raw.rstrip('.,);!?'))
