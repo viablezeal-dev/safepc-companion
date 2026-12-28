@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 from scam_check import inspect_message
-from app import Companion, SITUATIONS
+from app import Companion, SITUATIONS, GUIDES
 
 
 class Preview(unittest.TestCase):
@@ -33,7 +33,7 @@ class Preview(unittest.TestCase):
             self.assertGreater(button.winfo_height(), 30)
             button.invoke()
             root.update()
-            self.assertIn(case[3], root.guide_text.get('1.0', 'end'))
+            self.assertIn(GUIDES[case[0]][1], root.guide_text.get('1.0', 'end'))
         root.open_scan(False)
         root.message.insert('1.0', 'Grandpa I need bail')
         root.analyze()
