@@ -11,6 +11,10 @@ Use made-up information. Please don't send real messages, customer data or scree
 5. Drag over “Hide me”, save a new copy and open it outside the app. Is it clear which picture is safe to share? Remove both practice images.
 6. Try larger text. Can you still reach every button?
 
+7. Check this fictional invoice: "Your subscription renewed. Call to cancel." Is the next step clear?
+8. Try Check a QR code with your own cropped test PNG, then a plain picture. Does the app make it clear that it cannot verify websites?
+9. Choose Computer & remote access. Try each check. Does the explanation make sense without implying that a support program means someone is spying on you?
+
 ## Tell me what went wrong
 
 - Which computer and operating system did you use? Was setup easy?
