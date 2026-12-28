@@ -1,0 +1,42 @@
+name: SafePC packaged desktop checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [preview/safepc-0.6.0]
+    paths: ['.github/workflows/preview-desktop.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ${{ matrix.host }}
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [macos-26, windows-2025]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check preview and package
+        run: |
+          python -m pip install 'pyinstaller>=6.14,<7'
+          python -B -m unittest discover -s tests -v
+          python build_preview.py
+      - name: Test Windows standalone application
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $process = Start-Process -FilePath (Resolve-Path 'dist/SafePC Companion.exe').Path -ArgumentList '--self-test' -Wait -PassThru -WindowStyle Hidden
+          if ($process.ExitCode -ne 0) { throw "Standalone test failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SafePC-0.6-${{ matrix.host }}
+          path: |
+            dist/SafePC-0.6-macOS-*.zip
+            dist/SafePC Companion.exe
+          if-no-files-found: error
+          retention-days: 14
