@@ -1,5 +1,8 @@
-"""SafePC Companion 0.5.0 development preview."""
+"""SafePC Companion 0.6.0 development preview."""
 import snapshot
+import qr_reader
+from tkinter import filedialog
+from device_checks import MAC_CHECKS, mac_status, running_support, support_text
 import sys
 import subprocess
 import tkinter as tk
@@ -11,7 +14,7 @@ from datetime import datetime
 from scam_check import inspect_message
 from health import check_security, UNKNOWN
 
-VERSION = '0.5.0'
+VERSION = '0.6.0'
 BG, NAVY, INK, MUTED, WHITE = '#edf2f6', '#15334b', '#173047', '#45596b', '#ffffff'
 GREEN, AMBER, RED = '#176846', '#815300', '#a32525'
 
@@ -21,6 +24,9 @@ CHECKS = {
     'Windows Firewall profiles': (
         'Windows Firewall', 'Helps control network connections to and from your computer.')
 }
+
+if sys.platform == 'darwin':
+    CHECKS = MAC_CHECKS
 
 GUIDES = {
     'emergency': ('I may have been scammed', '''1. Stop communicating with the person. Do not pay, share codes or install anything else.
@@ -155,6 +161,7 @@ class Companion(tk.Tk):
         self.content.grid_rowconfigure(0, weight=1)
         self.pages = {}
         self.make_home()
+        self.make_device()
         self.make_situations()
         self.make_scan()
         self.make_guide()
@@ -329,6 +336,65 @@ class Companion(tk.Tk):
             self.help_note.configure(text='Could not copy. Please use the text above.')
     def make_home(self):
         page = self.page('home')
+        self.label(page, 'What do you need help with?', heading=True).pack(fill='x')
+        grid = tk.Frame(page, bg=BG)
+        grid.pack(fill='both', expand=True, pady=6)
+        actions = [
+            ('Check a message or bill', lambda: self.open_scan(False)),
+            ('A call or pop-up', lambda: self.show('situations')),
+            ('Check a website', lambda: self.open_scan(True)),
+            ('Check a QR code', self.check_qr),
+            ('Trusted person', self.ask),
+            ('Computer & remote access', lambda: self.show('device')),
+        ]
+        for i, (title, action) in enumerate(actions):
+            col, row = i % 2, i // 2
+            grid.columnconfigure(col, weight=1, uniform='home')
+            grid.rowconfigure(row, weight=1, uniform='home')
+            button = tk.Button(grid, text=title, command=action, font=self.bold_font,
+                               bg=NAVY if row == 0 else WHITE, fg=WHITE if row == 0 else NAVY,
+                               activebackground='#c9ece4', activeforeground=NAVY,
+                               highlightcolor=GREEN, highlightthickness=2, relief='flat', wraplength=260)
+            button.grid(column=col, row=row, padx=5, pady=5, sticky='nsew')
+            button.bind('<Return>', lambda event: event.widget.invoke())
+            if i == 4:
+                self.helper_button = button
+
+    def check_qr(self):
+        if not messagebox.askokcancel('Check a QR code',
+                'Choose a PNG screenshot containing just one square black-and-white code. '
+                'This offline check does not open the link. It cannot verify who made it.', parent=self):
+            return
+        path = filedialog.askopenfilename(parent=self, title='Choose a cropped QR screenshot',
+                                          filetypes=[('PNG screenshot', '*.png')])
+        if not path:
+            return
+        try:
+            content = qr_reader.explain(qr_reader.decode(snapshot.read_png(self, path)))
+        except (OSError, ValueError, MemoryError, tk.TclError):
+            content = ('Could not read this code. Try a smaller, straight screenshot of just the code '
+                       'with a plain white border. Some codes are unsupported. '
+                       'Nothing was opened. Use a website you already know.')
+        self.guide_key = 'qr'
+        self.guide_title.configure(text='QR code check')
+        self.replace_text(self.guide_text, content)
+        self.show('guide')
+
+    def check_support(self):
+        self.remote_button.configure(state='disabled')
+        self.remote_info.configure(text='Checking running app names…')
+        job = self.pool.submit(running_support)
+
+        def finish():
+            if not job.done():
+                self.after(100, finish)
+                return
+            self.remote_button.configure(state='normal')
+            self.remote_info.configure(text=support_text(None if job.exception() else job.result()))
+        finish()
+
+    def make_device(self):
+        page = self.page('device')
         canvas = tk.Canvas(page, bg=BG, highlightthickness=0, takefocus=0)
         scroll = ttk.Scrollbar(page, orient='vertical', command=canvas.yview)
         canvas.configure(yscrollcommand=scroll.set)
@@ -338,17 +404,18 @@ class Companion(tk.Tk):
         win = canvas.create_window((0, 0), window=inner, anchor='nw')
         inner.bind('<Configure>', lambda _: canvas.configure(scrollregion=canvas.bbox('all')))
         canvas.bind('<Configure>', lambda event: canvas.itemconfigure(win, width=event.width))
-        self.home_canvas = canvas
-        self.label(inner, 'How can we help you today?', heading=True).pack(fill='x', pady=(0, 10))
-        ttk.Button(inner, text='Worried about a call or pop-up?', style='Primary.TButton',
-                   command=lambda: self.show('situations')).pack(fill='x', pady=(0, 12))
-        self.helper_button = ttk.Button(inner, command=self.ask)
-        self.helper_button.pack(fill='x', pady=(0, 10))
+        self.label(inner, 'Computer & remote access', heading=True).pack(fill='x', pady=(0, 6))
+        self.remote_button = ttk.Button(inner, text='Check running remote support apps', command=self.check_support)
+        self.remote_button.pack(fill='x')
+        self.remote_info = self.label(inner, 'Checks common app names on this computer only. Nothing is stopped or removed.')
+        self.remote_info.pack(fill='x', pady=5)
+        ttk.Button(inner, text='Someone wants access to my computer',
+                   command=lambda: self.open_guide('remote')).pack(fill='x', pady=(0, 10))
         card = tk.Frame(inner, bg=WHITE, padx=16, pady=14, highlightbackground='#cbd7e1', highlightthickness=1)
         card.pack(fill='x', pady=(0, 12))
-        if os.name != 'nt':
+        if sys.platform not in ('win32', 'darwin'):
             card.pack_forget()
-            self.label(inner, 'Computer checks are Windows only. You can still check messages and review screenshots.', muted=True).pack(fill='x')
+            self.label(inner, 'Computer checks require Windows or macOS. You can still check messages and review screenshots.', muted=True).pack(fill='x')
         self.summary = tk.Label(card, text='Your computer has not been checked yet.', font=self.bold_font,
                                 bg=WHITE, fg=INK, anchor='w', justify='left', wraplength=650)
         self.summary.pack(fill='x')
@@ -368,23 +435,6 @@ class Companion(tk.Tk):
         self.check_button = ttk.Button(card, text='Check my computer', style='Primary.TButton', command=self.start_check)
         self.check_button.pack(fill='x', pady=(12, 5))
         self.label(card, 'This is not a malware scan or a guarantee that the computer is safe.', muted=True, bg=WHITE).pack(fill='x')
-        grid = tk.Frame(inner, bg=BG)
-        grid.pack(fill='x', pady=(0, 10))
-        for column in (0, 1):
-            grid.grid_columnconfigure(column, weight=1, uniform='actions')
-        actions = [
-            ('Is this a scam?', 'Check a suspicious email, text or message.', lambda: self.open_scan(False)),
-            ('Check a website', 'Look for warning signs in a pasted link.', lambda: self.open_scan(True)),
-            ('Someone called me', 'Learn how to handle unexpected calls.', lambda: self.open_guide('phone')),
-            ('Remote access', 'Learn what remote support software does.', lambda: self.open_guide('remote')),
-            ('Someone I trust', 'Find out how to get trusted help.', lambda: self.open_guide('trusted')),
-            ('I may have been scammed', 'Steps to protect your accounts and computer.', lambda: self.open_guide('emergency'))
-        ]
-        for i, (name, desc, command) in enumerate(actions):
-            tile = tk.Frame(grid, bg=WHITE, padx=10, pady=10, highlightbackground='#cbd7e1', highlightthickness=1)
-            tile.grid(row=i//2, column=i%2, sticky='nsew', padx=4, pady=4)
-            ttk.Button(tile, text=name, command=command, style='Urgent.TButton' if i == 5 else 'TButton').pack(fill='x')
-            self.label(tile, desc, bg=WHITE, muted=True, wrap=270).pack(fill='x', pady=(5, 0))
 
     def text_area(self, parent, height, readonly=False):
         box = tk.Frame(parent, bg=WHITE, highlightbackground='#b7c6d3', highlightthickness=1)
@@ -477,7 +527,7 @@ class Companion(tk.Tk):
         self.timestamp.configure(text='Please keep this window open.')
         for label in self.status_labels.values():
             label.configure(text='Checking...', fg=MUTED)
-        self.poll(self.pool.submit(check_security))
+        self.poll(self.pool.submit(mac_status if sys.platform == 'darwin' else check_security))
 
     def poll(self, job):
         if not job.done():
@@ -535,5 +585,15 @@ if __name__ == '__main__':
     if os.name == 'nt':
         # Keep Tk selection coordinates and native screen pixels in the same units.
         snapshot.ct.windll.user32.SetProcessDPIAware()
-    Companion().mainloop()
+    root = Companion()
+    if sys.argv[1:] == ['--self-test']:
+        root.update()
+        assert len(root.pages['home'].winfo_children()) >= 2
+        root.open_scan(False)
+        root.message.insert('1.0', 'Invoice: call to cancel renewal')
+        root.analyze()
+        assert 'Unexpected bill' in root.result.get('1.0', 'end')
+        root.close()
+    else:
+        root.mainloop()
 
