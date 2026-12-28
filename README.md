@@ -1,58 +1,48 @@
 # SafePC Companion
 
-**Computer safety, in plain English.**
+**Computer safety, in plain English.** • 0.5.0 development preview
 
-Windows-first · v0.2.0 development preview · Work in progress
+Get help deciding what to do about a suspicious call, message or pop-up. No account or web service is required. SafePC is not antivirus, a malware scanner or a guarantee of safety.
 
-SafePC Companion is a privacy-first desktop assistant for everyday computer users, especially people who are less comfortable with technology. It helps explain basic computer protections, recognize common scam warning signs and find practical next steps without overwhelming users with technical jargon.
+## Try the preview
 
-## Current features
+Download the source ZIP and extract it. You need Python 3.10 or later with Tkinter. Open a terminal in the extracted folder.
 
-- **Home dashboard:** readable individual protection statuses, a last-checked timestamp and larger-text option.
-- **Computer check:** read-only Microsoft Defender real-time protection and Windows Firewall profile checks. Missing or inconclusive data is reported as unknown.
-- **Message and website checks:** local heuristic analysis of pasted text and HTTP(S) links. No links are visited.
-- **Guided help:** plain-language advice for unexpected phone calls, remote access, finding trusted help and responding to suspected scams.
-- **Privacy-first design:** no account, API key, external Python dependency or automatic changes to system settings.
+- Windows: run `py app.py` (or `python app.py`).
+- macOS: try `python3 -m tkinter` to check Tk, close the test window and run `python3 app.py`. Mac support is experimental and has not been verified on hardware.
 
-## Run from source
+No third-party packages are required to run from source. There is no signed installer yet. Do not bypass operating system security warnings.
 
-Install Python 3.10 or newer with Tkinter (included in the standard Windows installer), download or clone this repository, and open a terminal in the project folder.
+**Testing for the first time?** Try the [10-minute family feedback guide](docs/family-feedback.md) with invented information.
 
-```powershell
-py app.py
-```
+## What you can do
 
-Alternatively, run `python app.py`. Windows security checks can be unavailable on restricted accounts. Other operating systems can use the message checker and guidance, but Windows security checks report unknown.
+- Choose what a caller is asking you to do and get a plain-language next step.
+- Check a pasted message or HTTP(S) link. The local rules can miss scams and flag legitimate messages. They do not open links or authenticate senders. A clean result cannot establish safety.
+- Set up a trusted person. Use a phone number you already know. Review a short, prewritten request, then choose whether to copy it or open a draft in a configured email app. The app never sends it.
+- Choose **Screen help** to review a PNG you created yourself. Windows users can also drag a rectangle on the main screen to capture that area. On Mac use Shift + Command + 4, then select your saved PNG. No live Mac capture or Windows checks on Mac.
+- Drag over private details to replace those pixels with black. Check all edges using the scroll bars. Save a new PNG only after verifying the result. Discard to start over. Attach a reviewed copy manually if needed.
+- Windows only: check Microsoft Defender real-time protection and Windows Firewall profiles. Missing or inconclusive status is unknown. These read-only checks do not detect remote sessions or cover every security product.
 
-## Development and testing
+## Privacy and limits
 
-```powershell
-py -m unittest discover -s tests -v
-```
+SafePC does not save your pasted text or check results to disk. Clipboard history can retain copied data. No screenshots or pasted content go into help requests. Opening a draft shares the recipient, subject and short message with your mail handler, which may sync or retain drafts. Verify the address before sending.
 
-The tests cover warning-sign rules, interpretation of Windows security status and dashboard status classification. The v0.1 prototype was manually tested on one Windows computer. The v0.2 interface is awaiting a new Windows validation pass.
+An optional contact is stored unencrypted in `%LOCALAPPDATA%/SafePCCompanion/contact.json` on Windows or `~/SafePCCompanion/contact.json` on Mac. Anyone with access to that profile could read or change it. Use Edit contact → Forget contact to delete it. Removing the application folder alone does not delete it.
 
-See [manual test record](docs/testing.md) and [changelog](CHANGELOG.md).
+Screen contents may change between selection and capture. No automatic sensitive-data detection is performed. Review the whole image before saving. Existing originals remain unredacted and may sync to cloud storage. Use only screenshots you created. PNG input is limited to 16 million pixels, 12,000 pixels per dimension and 32 MB. Large displays, mixed scaling and multiple monitors need more testing.
 
-## Privacy and limitations
+## Development
 
-The application makes no network requests, does not open submitted links, and does not save pasted messages or check results. The operating system may retain clipboard history. Remove sensitive details before pasting.
+Run `python -B -m unittest discover -s tests -v` from a graphical session. Use `python3` on Mac. Tests use synthetic data and mocked email handlers. A native build can be attempted on each target OS in a fresh virtual environment with `python -m pip install pyinstaller` followed by `python build_preview.py`. Output goes in dist. Packaging, signing, notarization and installer testing are pending.
 
-This is not antivirus, a malware scan, a URL reputation service or a guarantee of computer safety. Legitimate messages can trigger warning signs, and scams can evade detection. The computer check covers two specific built-in Windows protections, not every installed security product. Remote access and trusted-help pages currently provide education only; they do not detect software, monitor sessions or store contacts.
+See [changelog](CHANGELOG.md) and [earlier manual test notes](docs/testing.md). Future work includes expanded Windows checks, remote support software education, accessibility testing and distribution.
 
-## Public development roadmap
+## Guidance references
 
-| Version | Planned focus | Status |
-| --- | --- | --- |
-| 0.1 | Proof of concept: local scam analysis and security checks | Initial Windows tests completed |
-| 0.2 | Dashboard, accessible navigation, provisional branding and guidance | Implemented; testing pending |
-| 0.3 | Additional computer checks, Windows Update and remote access software inventory | Planned |
-| 0.4 | Expanded scam rules and guided assistance | Planned |
-| 0.5 | Trusted contacts and security education | Planned |
-| 0.9 | Windows executable, installer and wider beta testing | Planned |
-| 1.0 | First stable public release | Planned |
-
-Accessibility, security review and testing with different Windows configurations remain ongoing priorities. The roadmap is provisional.
+- [FTC: Family emergency impersonation](https://consumer.ftc.gov/consumer-alerts/2023/03/scammers-use-ai-enhance-their-family-emergency-schemes)
+- [FTC: Tech support calls](https://consumer.ftc.gov/consumer-alerts/2020/04/hang-tech-support-calls)
+- [FTC: Bank impersonation](https://consumer.ftc.gov/consumer-alerts/2024/06/got-call-about-fraud-activity-your-bank-account-it-could-be-scammer)
 
 ## Project status and licensing
 
