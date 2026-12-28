@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 - development preview
+
+- Six large home actions and a dedicated computer checks page.
+- Offline QR screenshot checks, invoice warnings and remote support app awareness.
+- Mac FileVault and firewall queries. No changes to device settings.
+- Portable Windows build and hosted Intel / Apple silicon packaging with launch checks.
+
 ## 0.5.0 — development preview
 
 - Optional Windows region selection, local PNG review, blackouts and explicit save.
