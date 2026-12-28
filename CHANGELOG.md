@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 — development preview
+
+- Optional Windows region selection, local PNG review, blackouts and explicit save.
+- Experimental macOS PNG review and mail handoff. Windows checks hidden on other platforms.
+- Added a local build helper and a family usability guide. No signed release yet.
+
+## 0.4.0 — local preview
+
+- Optional trusted contact with a reviewable, fixed-text request. No automatic sending.
+
+## 0.3.0 — local preview
+
+- Guided call and pop-up options, new message heuristics and reset on edits.
+- Roadmap order changed to prioritize scam response. Expanded Windows checks remain pending.
+
 ## 0.2.0 — 2026-12-02 (development preview)
 
 - Replaced the original tabs with a dashboard, six task-oriented actions and persistent Home and emergency navigation.
